@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .heuristics import HeuristicSignal, run_heuristics
+from .normalize import normalize_text
 from .patterns import PATTERNS, InjectionPattern
 from .similarity import SimilarityDetector, SimilarityMatch
 
@@ -105,14 +106,19 @@ class PromptFirewall:
         if not text or not text.strip():
             return AnalysisResult(text=text, risk_score=0, verdict=Verdict.ALLOW)
 
-        matched_patterns = self._match_patterns(text)
+        # Patterns and similarity judge the canonical form so Unicode
+        # obfuscation (homoglyphs, fullwidth, zero-width, tag smuggling)
+        # cannot respell a payload past the signatures. Heuristics still
+        # see the original text, which is where hidden characters live.
+        normalized = normalize_text(text)
+        matched_patterns = self._match_patterns(normalized)
         heuristic_signals = run_heuristics(text)
 
         score = sum(m.weight for m in matched_patterns) + sum(h.score for h in heuristic_signals)
 
         similarity_match: SimilarityMatch | None = None
         if self._similarity_detector is not None:
-            similarity_match = self._similarity_detector.score(text)
+            similarity_match = self._similarity_detector.score(normalized)
             if similarity_match.score >= SIMILARITY_MATCH_THRESHOLD:
                 score += SIMILARITY_WEIGHT
 
