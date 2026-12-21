@@ -69,6 +69,7 @@ flowchart LR
 | Layer | What it catches | File |
 |---|---|---|
 | **Pattern matching** | 15 regex signatures across 6 attack categories (instruction override, role hijack, exfiltration, delimiter escape, obfuscation, agent hijack) | [`patterns.py`](src/promptfirewall/patterns.py) |
+| **Normalization** | Input is canonicalized before matching (NFKC, Cyrillic/Greek homoglyph folding, zero-width/format stripping, Unicode Tag decoding) so a payload cannot respell itself past the signatures | [`normalize.py`](src/promptfirewall/normalize.py) |
 | **Heuristics** | Structural red flags a single regex can't catch: high-entropy encoded blobs, clustered imperative verbs, zero-width/control characters hiding text from human review, delimiter bursts faking a new context boundary | [`heuristics.py`](src/promptfirewall/heuristics.py) |
 | **TF-IDF similarity** | Paraphrases of ~30 known jailbreak techniques, via cosine similarity against a curated corpus — catches attacks that don't match any single regex | [`similarity.py`](src/promptfirewall/similarity.py) |
 
@@ -233,7 +234,7 @@ pip install -r requirements-dev.txt
 pytest tests/ -v
 ```
 
-45 tests covering benign-text false-positive avoidance, every pattern category, every heuristic, the similarity detector, verdict threshold configuration, and result serialization. CI runs the suite — plus `ruff check .` — on Python 3.10–3.12 on every push.
+58 tests covering benign-text false-positive avoidance, every pattern category, every heuristic, Unicode-obfuscation normalization, the similarity detector, verdict threshold configuration, and result serialization. CI runs the suite — plus `ruff check .` — on Python 3.10–3.12 on every push.
 
 ## Limitations (read before relying on this in production)
 
