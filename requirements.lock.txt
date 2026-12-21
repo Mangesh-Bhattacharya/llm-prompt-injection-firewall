@@ -48,7 +48,7 @@ scipy==1.17.1
     # via scikit-learn
 starlette==1.6.0
     # via fastapi
-threadpoolctl==3.6.0
+threadpoolctl==3.8.0
     # via scikit-learn
 typing-extensions==4.16.0
     # via
