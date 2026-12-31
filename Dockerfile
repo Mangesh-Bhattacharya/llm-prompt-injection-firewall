@@ -1,4 +1,4 @@
-# Prompt Firewall — single-container image: FastAPI service + bundled web UI.
+# LLM Prompt-Injection Firewall - Real-Time — single-container image: FastAPI service + bundled web UI.
 #
 #   docker build -t prompt-firewall .
 #   docker run --rm -p 8000:8000 prompt-firewall
@@ -32,6 +32,7 @@ RUN pip install --no-cache-dir -r requirements.lock.txt
 COPY src/ ./src/
 COPY webui/ ./webui/
 COPY cli.py ./cli.py
+COPY data/ ./data/
 
 # Run as a non-root user (least privilege — this container never needs root).
 RUN useradd --create-home --uid 1000 appuser \

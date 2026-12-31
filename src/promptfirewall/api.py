@@ -25,6 +25,9 @@ from pydantic import BaseModel, Field
 from . import __version__
 from .detector import BLOCK_THRESHOLD, FLAG_THRESHOLD, PromptFirewall
 from .patterns import CATEGORY_DESCRIPTIONS, PATTERNS
+from .realtime.app import add_guard as _add_realtime_guard
+from .realtime.app import create_router as _create_realtime_router
+from .realtime.config import FirewallConfig as _RealtimeConfig
 
 logger = logging.getLogger("promptfirewall.api")
 
@@ -35,8 +38,10 @@ logger = logging.getLogger("promptfirewall.api")
 MAX_TEXT_LENGTH = 20_000
 
 app = FastAPI(
-    title="Prompt Firewall",
-    description="Detects prompt-injection attempts in text before it reaches an LLM.",
+    title="LLM Prompt-Injection Firewall - Real-Time",
+    description="Real-time prompt-injection firewall: checks input before the model "
+    "call and output on the way back (OWASP LLM01). Playground at /, real-time "
+    "dashboard at /dashboard, checks under /v1/.",
     version=__version__,
 )
 
@@ -93,7 +98,7 @@ def info() -> dict:
     accurate 'how it works' panel instead of hardcoding numbers that could
     drift from the actual detector configuration."""
     return {
-        "name": "Prompt Firewall",
+        "name": "LLM Prompt-Injection Firewall - Real-Time",
         "version": __version__,
         "pattern_count": len(PATTERNS),
         "categories": CATEGORY_DESCRIPTIONS,
@@ -172,6 +177,13 @@ _EXAMPLES = [
 def examples() -> list[dict]:
     return _EXAMPLES
 
+
+# Official real-time firewall: /v1/check/input, /v1/check/output,
+# /v1/proxy/chat, /v1/history, /v1/stats and the /dashboard page, served by
+# the same app as the playground (not a separate buried service).
+_realtime_config = _RealtimeConfig.from_env()
+app.include_router(_create_realtime_router(_realtime_config))
+_add_realtime_guard(app, _realtime_config)
 
 # Static web UI, mounted last so it never shadows the API routes above
 # (Starlette matches routes in registration order, and StaticFiles(html=True)
