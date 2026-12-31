@@ -1,0 +1,12 @@
+services:
+  firewall:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      FW_FLAG_THRESHOLD: "25"
+      FW_BLOCK_THRESHOLD: "50"
+      FW_RATE_LIMIT_PER_MINUTE: "120"
+      # FW_UPSTREAM_URL: "https://your-model-endpoint.example/chat"
+      # FW_SYSTEM_PROMPT: "set from a secret store, never commit the real value"
+      # FW_CANARY_TOKEN: "set from a secret store"

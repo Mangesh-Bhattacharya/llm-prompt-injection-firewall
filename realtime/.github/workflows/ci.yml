@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: python -m pip install --upgrade pip pytest ruff pip-audit fastapi "uvicorn[standard]" pydantic httpx
+      - name: Lint
+        run: ruff check src tests
+      - name: Test
+        env:
+          PYTHONPATH: src
+        run: python -m pytest tests -q
+      - name: Evaluation and benchmark smoke
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m promptfirewall_realtime.cli eval
+          python -m promptfirewall_realtime.cli bench --iterations 500
+      - name: Dependency audit
+        run: pip-audit
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t prompt-firewall-realtime .
