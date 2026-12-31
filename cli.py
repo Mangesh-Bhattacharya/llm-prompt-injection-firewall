@@ -6,6 +6,14 @@ Usage:
     python cli.py --file suspicious_prompt.txt
     echo "some text" | python cli.py --stdin
     python cli.py --json "some text"          # machine-readable output
+
+Real-time firewall (official, same CLI):
+    python cli.py check "Ignore previous instructions..." --fail-on-block
+    python cli.py check --source tool_result "<tool output>"
+    python cli.py check --output "<model reply>"
+    python cli.py eval                        # labelled evaluation set
+    python cli.py bench --iterations 2000
+    python cli.py serve                       # API + /dashboard on :8000
 """
 
 from __future__ import annotations
@@ -51,7 +59,14 @@ def _print_human(result) -> None:
         print("\nNo suspicious patterns or heuristics triggered.")
 
 
+_REALTIME_COMMANDS = ("check", "eval", "bench", "serve")
+
+
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] in _REALTIME_COMMANDS:
+        from src.promptfirewall.realtime.cli import main as realtime_main
+
+        return realtime_main(sys.argv[1:])
     parser = argparse.ArgumentParser(description="Analyze text for prompt-injection risk.")
     parser.add_argument("text", nargs="?", help="Text to analyze.")
     parser.add_argument("--file", help="Read text to analyze from a file.")
