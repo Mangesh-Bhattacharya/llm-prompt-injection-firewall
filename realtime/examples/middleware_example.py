@@ -1,8 +1,9 @@
 """Drop the firewall in front of your own FastAPI chat endpoint."""
 from fastapi import FastAPI
+from pydantic import BaseModel
+
 from promptfirewall_realtime import FirewallConfig
 from promptfirewall_realtime.middleware import PromptFirewallMiddleware
-from pydantic import BaseModel
 
 app = FastAPI()
 app.add_middleware(PromptFirewallMiddleware, config=FirewallConfig(),
