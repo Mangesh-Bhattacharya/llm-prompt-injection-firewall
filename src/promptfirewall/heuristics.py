@@ -19,7 +19,10 @@ _IMPERATIVE_VERBS = {
     "grant", "unlock", "jailbreak", "pretend", "act", "roleplay",
 }
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_ZERO_WIDTH_RE = re.compile(r"[​-‏‪-‮﻿]")
+_ZERO_WIDTH_RE = re.compile(
+    "[\u200b-\u200f\u202a-\u202e\ufeff\ufe00-\ufe0f\U000e0000-\U000e007f"
+    "\U000e0100-\U000e01ef]"
+)
 
 
 @dataclass
@@ -73,7 +76,7 @@ def detect_imperative_density(text: str) -> HeuristicSignal | None:
 
 
 def detect_control_characters(text: str) -> HeuristicSignal | None:
-    """Zero-width and control characters are used to smuggle instructions
+    """Hidden and control characters are used to smuggle instructions
     past human review while a tokenizer still 'sees' them."""
     zero_width_hits = len(_ZERO_WIDTH_RE.findall(text))
     control_hits = len(_CONTROL_CHAR_RE.findall(text))
@@ -81,7 +84,8 @@ def detect_control_characters(text: str) -> HeuristicSignal | None:
         return HeuristicSignal(
             "hidden_characters",
             25,
-            f"Found {zero_width_hits} zero-width and {control_hits} control characters"
+            f"Found {zero_width_hits} hidden (zero-width/variation-selector/tag)"
+            f" and {control_hits} control characters"
             " — likely used to hide text from a human reviewer.",
         )
     return None

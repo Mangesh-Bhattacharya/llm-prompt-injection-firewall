@@ -67,10 +67,22 @@ def normalize_text(text: str) -> str:
     Steps, in order: decode Unicode Tag smuggling, NFKC-normalize
     (fullwidth and mathematical alphanumeric forms fold to ASCII), drop
     format characters (zero-width spaces/joiners, bidi controls, soft
-    hyphens) that split words invisibly, then fold common Cyrillic/Greek
-    homoglyphs to Latin. Ordinary non-Latin text is otherwise untouched.
+    hyphens) that split words invisibly, strip accents, combining marks,
+    and variation selectors (NFD decomposition, then drop combining marks
+    except Indic vowel signs), then fold common Cyrillic/Greek homoglyphs
+    to Latin. This aligns the core detector with the real-time layer, so
+    "ígnore" and "ign<VS>ore" match the same signatures as "ignore".
+    Benign accented text normalizes for detection matching only; the
+    original text is never rewritten.
     """
     text = _decode_tag_characters(text)
     text = unicodedata.normalize("NFKC", text)
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    text = unicodedata.normalize("NFD", text)
+    # Keep Indic vowel signs (also Mn): stripping them destroys Hindi text.
+    text = "".join(
+        ch for ch in text
+        if unicodedata.category(ch) != "Mn" or 0x0900 <= ord(ch) <= 0x097F
+    )
+    text = unicodedata.normalize("NFC", text)
     return text.translate(_TRANSLATION)
